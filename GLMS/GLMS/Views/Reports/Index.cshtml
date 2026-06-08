@@ -1,0 +1,151 @@
+﻿@{
+    ViewData["Title"] = "Reports - GLMS";
+}
+
+<div class="row">
+    <div class="col-12">
+        <h2><i class="fas fa-chart-bar me-2"></i>Business Intelligence Reports</h2>
+        <hr />
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow">
+            <div class="card-body text-center">
+                <i class="fas fa-chart-line fa-4x text-primary mb-3"></i>
+                <h5 class="card-title">Revenue Analysis</h5>
+                <p class="card-text">View revenue breakdown by client, contract, and time period.</p>
+                <button class="btn btn-outline-primary" onclick="loadReport('revenue')">View Report</button>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow">
+            <div class="card-body text-center">
+                <i class="fas fa-file-signature fa-4x text-success mb-3"></i>
+                <h5 class="card-title">Contract Status Summary</h5>
+                <p class="card-text">Overview of all contracts by status (Active, Expired, Draft, On Hold).</p>
+                <button class="btn btn-outline-success" onclick="loadReport('contracts')">View Report</button>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow">
+            <div class="card-body text-center">
+                <i class="fas fa-tasks fa-4x text-warning mb-3"></i>
+                <h5 class="card-title">Service Request Analytics</h5>
+                <p class="card-text">Track service request volume, completion rates, and processing times.</p>
+                <button class="btn btn-outline-warning" onclick="loadReport('requests')">View Report</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Display Area -->
+<div id="reportContainer" class="mt-4" style="display: none;">
+    <div class="card shadow">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-chart-simple me-2"></i><span id="reportTitle"></span></span>
+            <button class="btn btn-sm btn-outline-light" onclick="closeReport()">✕</button>
+        </div>
+        <div class="card-body" id="reportContent">
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2">Loading report data...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        async function loadReport(type) {
+            document.getElementById('reportContainer').style.display = 'block';
+
+            let title = '';
+            let url = '';
+
+            switch(type) {
+                case 'revenue':
+                    title = 'Revenue Analysis';
+                    url = '/api/reports/revenue';
+                    break;
+                case 'contracts':
+                    title = 'Contract Status Summary';
+                    url = '/api/reports/contract-summary';
+                    break;
+                case 'requests':
+                    title = 'Service Request Analytics';
+                    url = '/api/reports/request-analytics';
+                    break;
+            }
+
+            document.getElementById('reportTitle').innerText = title;
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                displayReport(type, data);
+            } catch (error) {
+                document.getElementById('reportContent').innerHTML = `
+                    <div class="alert alert-danger">Error loading report: ${error.message}</div>
+                `;
+            }
+        }
+
+        function displayReport(type, data) {
+            let html = '';
+
+            if (type === 'contracts') {
+                html = `
+                    <div class="row">
+                        ${data.map(item => `
+                            <div class="col-md-3 mb-3">
+                                <div class="card text-center">
+                                    <div class="card-body">
+                                        <h3>${item.count}</h3>
+                                        <p class="text-muted">${item.status}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (type === 'revenue') {
+                html = `
+                    <table class="table table-striped">
+                        <thead>
+                            <tr><th>Metric</th><th>Value</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Total Revenue (ZAR)</td><td>R ${data.totalRevenue?.toLocaleString() || 0}</td></tr>
+                            <tr><td>Average Request Value (ZAR)</td><td>R ${data.averageValue?.toLocaleString() || 0}</td></tr>
+                            <tr><td>Total Service Requests</td><td>${data.totalRequests || 0}</td></tr>
+                        </tbody>
+                    </table>
+                `;
+            } else {
+                html = `
+                    <table class="table table-striped">
+                        <thead>
+                            <tr><th>Metric</th><th>Value</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Total Requests</td><td>${data.totalRequests || 0}</td></tr>
+                            <tr><td>Pending Requests</td><td>${data.pendingRequests || 0}</td></tr>
+                            <tr><td>Completed Requests</td><td>${data.completedRequests || 0}</td></tr>
+                            <tr><td>Average Processing Time (days)</td><td>${data.avgProcessingDays || 0}</td></tr>
+                        </tbody>
+                    </table>
+                `;
+            }
+
+            document.getElementById('reportContent').innerHTML = html;
+        }
+
+        function closeReport() {
+            document.getElementById('reportContainer').style.display = 'none';
+        }
+    </script>
+}

@@ -1,0 +1,203 @@
+﻿@using GLMS.Models.Enums
+@{
+    ViewData["Title"] = "Dashboard - GLMS";
+}
+
+<div class="container">
+    <!-- Hero Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="bg-primary text-white rounded-3 p-5 shadow">
+                <h1 class="display-4 fw-bold">
+                    <i class="fas fa-globe me-3"></i>Global Logistics Management System
+                </h1>
+                <p class="lead mt-3">Welcome to TechMove Logistics' enterprise-grade contract and service request management platform.</p>
+                <hr class="my-4 bg-white">
+                <p>Manage international freight contracts, track service requests, and automate currency conversions seamlessly.</p>
+                <div class="mt-4">
+                    <a asp-controller="Contracts" asp-action="Create" class="btn btn-light btn-lg me-3">
+                        <i class="fas fa-file-contract me-2"></i>New Contract
+                    </a>
+                    <a asp-controller="ServiceRequests" asp-action="Create" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-truck-fast me-2"></i>Create Service Request
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-5">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Active Contracts</h6>
+                            <h2 class="display-6">@ViewBag.ActiveContracts</h2>
+                        </div>
+                        <i class="fas fa-file-signature fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-dark shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Pending Requests</h6>
+                            <h2 class="display-6">@ViewBag.PendingRequests</h2>
+                        </div>
+                        <i class="fas fa-clock fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Total Clients</h6>
+                            <h2 class="display-6">@ViewBag.TotalClients</h2>
+                        </div>
+                        <i class="fas fa-building fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-secondary text-white shadow">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Total Revenue (ZAR)</h6>
+                            <h5 class="mb-0">R @String.Format("{0:N0}", ViewBag.TotalRevenueZAR)</h5>
+                        </div>
+                        <i class="fas fa-currency-sign fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Contracts -->
+    <div class="row mb-5">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white">
+                    <i class="fas fa-file-alt me-2"></i>Recent Contracts
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr><th>Contract</th><th>Client</th><th>Status</th><th>End Date</th></tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.RecentContracts != null && ViewBag.RecentContracts.Count > 0)
+                                {
+                                    @foreach (var contract in ViewBag.RecentContracts)
+                                    {
+                                        <tr>
+                                            <td>@contract.Title</td>
+                                            <td>@(contract.Client?.Name ?? "N/A")</td>
+                                            <td><span class="badge @(contract.Status == ContractStatus.Active ? "bg-success" : "bg-secondary")">@contract.Status</span></td>
+                                            <td>@contract.EndDate.ToString("yyyy-MM-dd")</td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr><td colspan="4" class="text-center text-muted">No contracts found</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-2 text-end">
+                        <a asp-controller="Contracts" asp-action="Index" class="btn btn-sm btn-outline-primary">View All Contracts</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Service Requests -->
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white">
+                    <i class="fas fa-tasks me-2"></i>Recent Service Requests
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr><th>Description</th><th>Cost (ZAR)</th><th>Status</th><th>Date</th></tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.RecentRequests != null && ViewBag.RecentRequests.Count > 0)
+                                {
+                                    @foreach (var request in ViewBag.RecentRequests)
+                                    {
+                                        <tr>
+                                            <td>@(request.Description.Length > 40 ? request.Description.Substring(0, 40) + "..." : request.Description)</td>
+                                            <td>R @String.Format("{0:N2}", request.CostZAR)</td>
+                                            <td><span class="badge @(request.Status == "Pending" ? "bg-warning text-dark" : "bg-success")">@request.Status</span></td>
+                                            <td>@request.CreatedAt.ToString("yyyy-MM-dd")</td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr><td colspan="4" class="text-center text-muted">No service requests found</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-2 text-end">
+                        <a asp-controller="ServiceRequests" asp-action="Create" class="btn btn-sm btn-outline-primary">New Service Request</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white">
+                    <i class="fas fa-bolt me-2"></i>Quick Actions
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3 mb-3">
+                            <a asp-controller="Contracts" asp-action="Create" class="text-decoration-none">
+                                <i class="fas fa-plus-circle fa-3x text-primary mb-2"></i>
+                                <p>New Contract</p>
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a asp-controller="ServiceRequests" asp-action="Create" class="text-decoration-none">
+                                <i class="fas fa-truck fa-3x text-success mb-2"></i>
+                                <p>Service Request</p>
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a asp-controller="EmployeeAuth" asp-action="Login" class="text-decoration-none">
+                                <i class="fas fa-user-shield fa-3x text-info mb-2"></i>
+                                <p>Employee Portal</p>
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a asp-controller="Reports" asp-action="Index" class="text-decoration-none">
+                                <i class="fas fa-chart-line fa-3x text-warning mb-2"></i>
+                                <p>Generate Reports</p>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

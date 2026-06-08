@@ -1,0 +1,207 @@
+﻿@model List<GLMS.Models.Entities.ServiceRequest>
+
+@{
+    ViewData["Title"] = "Employee Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-tachometer-alt"></i> Employee Dashboard - Pending Service Requests
+        </h2>
+        <form method="post" asp-action="Logout" asp-controller="EmployeeAuth">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-danger">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </form>
+    </div>
+
+    <hr />
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle"></i> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle"></i> @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info text-center py-4">
+            <i class="fas fa-inbox fa-3x mb-3"></i>
+            <h4>No Pending Requests</h4>
+            <p>All service requests have been processed. Check back later for new requests.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Client Name</th>
+                        <th>Contract Title</th>
+                        <th>Description</th>
+                        <th>Cost (USD)</th>
+                        <th>Cost (ZAR)</th>
+                        <th>Created Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var request in Model)
+                    {
+                        <tr id="row-@request.Id">
+                            <td>@request.Id</td>
+                            <td>@(request.Contract?.Client?.Name ?? "N/A")</td>
+                            <td>@(request.Contract?.Title ?? "N/A")</td>
+                            <td>@request.Description</td>
+                            <td>$@String.Format("{0:N2}", request.CostUSD)</td>
+                            <td>R @String.Format("{0:N2}", request.CostZAR)</td>
+                            <td>@request.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                @if (request.Status == "Pending")
+                                {
+                                    <span class="badge bg-warning text-dark">Pending</span>
+                                }
+                                else if (request.Status == "Verified")
+                                {
+                                    <span class="badge bg-success">Verified</span>
+                                }
+                                else if (request.Status == "Submitted")
+                                {
+                                    <span class="badge bg-info">Submitted</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">@request.Status</span>
+                                }
+                            </td>
+                            <td>
+                                @if (request.Status == "Pending")
+                                {
+                                    <form method="post" asp-action="Verify" asp-controller="Employee" asp-route-id="@request.Id" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-success btn-sm verify-btn">
+                                            <i class="fas fa-check-circle"></i> Verify
+                                        </button>
+                                    </form>
+                                }
+                                else if (request.Status == "Verified")
+                                {
+                                    <span class="badge bg-info">Awaiting Submission</span>
+                                }
+                                else if (request.Status == "Submitted")
+                                {
+                                    <span class="badge bg-secondary">Submitted</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <button id="submitToProviderBtn" class="btn btn-primary btn-lg mt-3">
+            <i class="fas fa-paper-plane"></i> Submit Verified to Provider
+        </button>
+    }
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            console.log("Page loaded - JavaScript is working!");
+            var verifiedIds = [];
+
+            $('.verify-btn').click(function(e) {
+                e.preventDefault();
+                var $form = $(this).closest('form');
+                var requestId = $form.find('input[name="id"]').val() || $form.attr('action').split('/').pop();
+                console.log("Verify clicked for ID:", requestId);
+
+                $.ajax({
+                    url: $form.attr('action'),
+                    type: 'POST',
+                    data: $form.serialize(),
+                    success: function(response) {
+                        console.log("Verify success:", response);
+                        var $row = $('#row-' + requestId);
+                        $row.find('td:eq(7)').html('<span class="badge bg-success">Verified</span>');
+                        $row.find('td:eq(8)').html('<span class="badge bg-info">Awaiting Submission</span>');
+                        verifiedIds.push(parseInt(requestId));
+                        alert('Request #' + requestId + ' verified successfully!');
+                    },
+                    error: function(xhr) {
+                        console.error("Verify error:", xhr.responseText);
+                        alert('Error verifying request #' + requestId);
+                    }
+                });
+            });
+
+            $('#submitToProviderBtn').click(function() {
+                if (verifiedIds.length === 0) {
+                    alert('No requests have been verified yet.');
+                    return;
+                }
+                if (confirm('Submit ' + verifiedIds.length + ' verified request(s) to provider?')) {
+                    $.ajax({
+                        url: '/Employee/SubmitToProvider',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(verifiedIds),
+                        success: function(response) {
+                            if (response.success) {
+                                alert(response.message);
+                                location.reload();
+                            } else {
+                                alert('Error: ' + response.message);
+                            }
+                        },
+                        error: function() {
+                            alert('Error submitting to provider');
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+}
+
+<style>
+    .table th, .table td {
+        vertical-align: middle;
+    }
+
+    .btn-sm {
+        padding: 5px 12px;
+    }
+
+    .badge {
+        font-size: 0.85em;
+        padding: 6px 12px;
+    }
+
+    #submitToProviderBtn {
+        margin-top: 20px;
+        padding: 12px 24px;
+    }
+
+    .alert {
+        border-radius: 8px;
+    }
+</style>

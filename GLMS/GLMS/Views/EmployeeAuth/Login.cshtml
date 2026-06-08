@@ -1,0 +1,64 @@
+﻿@{
+    ViewData["Title"] = "Employee Login";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-4">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white text-center">
+                <h3>Employee Login</h3>
+                <small>Authorized Personnel Only</small>
+            </div>
+            <div class="card-body">
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger">@TempData["Error"]</div>
+                }
+
+                <form method="post" asp-action="Login" asp-controller="EmployeeAuth">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="username" name="username" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" required />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Login</button>
+                </form>
+            </div>
+            <div class="card-footer text-muted text-center">
+                ⚠️ Authorized employees only - NO public registration available
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<style>
+    .card {
+        border-radius: 15px;
+        overflow: hidden;
+    }
+    .card-header {
+        background: linear-gradient(135deg, #1a237e, #0d1b5e) !important;
+    }
+    .btn-primary {
+        background: linear-gradient(135deg, #1a237e, #0d1b5e);
+        border: none;
+        transition: transform 0.2s;
+    }
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        background: linear-gradient(135deg, #0d1b5e, #1a237e);
+    }
+    .form-control:focus {
+        border-color: #1a237e;
+        box-shadow: 0 0 0 0.2rem rgba(26,35,126,0.25);
+    }
+</style>
