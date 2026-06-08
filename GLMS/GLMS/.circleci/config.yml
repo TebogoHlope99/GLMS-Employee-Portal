@@ -1,0 +1,27 @@
+version: 2.1
+
+orbs:
+  sonarcloud: sonarsource/sonarcloud@2.0.0
+
+jobs:
+  build-and-scan:
+    docker:
+      - image: cimg/dotnet:8.0
+    steps:
+      - checkout
+      - run:
+          name: Restore dependencies
+          command: dotnet restore GLMS/GLMS.csproj
+      - run:
+          name: Build
+          command: dotnet build GLMS/GLMS.csproj --configuration Release --no-restore
+      - run:
+          name: Run security scan
+          command: dotnet list GLMS/GLMS.csproj package --vulnerable --include-transitive
+      - sonarcloud/scan:
+          project-key: TebogoHlope99_GLMS-Employee-Portal
+
+workflows:
+  security-scan:
+    jobs:
+      - build-and-scan
